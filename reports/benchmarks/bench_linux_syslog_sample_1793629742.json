@@ -1,0 +1,38 @@
+{
+  "run_id": "bench_linux_syslog_sample_1793629742",
+  "timestamp": "2026-11-02T14:29:18.008917+00:00",
+  "dataset_name": "linux_syslog_sample",
+  "raw_size_bytes": 217284,
+  "raw_size_mb": 0.21,
+  "total_events_in": 2000,
+  "total_events_ok": 2000,
+  "dropped_events": 0,
+  "total_wall_s": 15.73,
+  "ingest_throughput_mb_s": 0.01,
+  "events_per_second": 127.1,
+  "peak_rss_mb": 34.5,
+  "avg_cpu_percent": 0.0,
+  "parquet_size_bytes": 249242,
+  "compression_ratio": 0.87,
+  "alerts_count": 0,
+  "incidents_count": 0,
+  "stages": {
+    "profile": 0.03,
+    "ingest": 0.901,
+    "lookups": 0.118,
+    "detect": 10.484,
+    "episodes": 0.295,
+    "link": 0.384,
+    "incidents": 0.295,
+    "publish": 0.021,
+    "integrity": 0.703
+  },
+  "system_info": {
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "total_ram_gb": 15.7,
+    "python_version": "3.14.5",
+    "platform": "win32"
+  },
+  "output_directory": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\out\\bench_linux_verified"
+}

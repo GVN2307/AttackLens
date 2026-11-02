@@ -1,0 +1,99 @@
+{
+  "orchestrated_at": "2026-11-02T14:41:15.148029+00:00",
+  "scraped_datasets": [
+    {
+      "dataset_id": "loghub_openssh",
+      "name": "Loghub OpenSSH Authentication Logs",
+      "category": "auth",
+      "bytes": 225216,
+      "raw_dir": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\raw\\scraped_loghub_openssh"
+    },
+    {
+      "dataset_id": "loghub_linux",
+      "name": "Loghub Linux System & Auth Syslog",
+      "category": "system",
+      "bytes": 216485,
+      "raw_dir": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\raw\\scraped_loghub_linux"
+    },
+    {
+      "dataset_id": "loghub_apache",
+      "name": "Loghub Apache Web Server Logs",
+      "category": "web",
+      "bytes": 171239,
+      "raw_dir": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\raw\\scraped_loghub_apache"
+    },
+    {
+      "dataset_id": "loghub_windows",
+      "name": "Loghub Windows Event Logs",
+      "category": "endpoint",
+      "bytes": 285433,
+      "raw_dir": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\raw\\scraped_loghub_windows"
+    }
+  ],
+  "benchmarks": [
+    {
+      "dataset": "scraped_loghub_openssh",
+      "size_mb": 0.22,
+      "total_wall_s": 7.06,
+      "eps": 283.2,
+      "peak_rss_mb": 47.1,
+      "compression": 5.02,
+      "incidents": 2
+    },
+    {
+      "dataset": "scraped_loghub_linux",
+      "size_mb": 0.21,
+      "total_wall_s": 8.47,
+      "eps": 236.1,
+      "peak_rss_mb": 46.5,
+      "compression": 0.87,
+      "incidents": 0
+    },
+    {
+      "dataset": "scraped_loghub_apache",
+      "size_mb": 0.16,
+      "total_wall_s": 5.23,
+      "eps": 0.0,
+      "peak_rss_mb": 46.6,
+      "compression": 172040.0,
+      "incidents": 0
+    },
+    {
+      "dataset": "scraped_loghub_windows",
+      "size_mb": 0.27,
+      "total_wall_s": 5.2,
+      "eps": 0.0,
+      "peak_rss_mb": 46.6,
+      "compression": 286247.0,
+      "incidents": 0
+    },
+    {
+      "dataset": "synth_corpus_5m",
+      "size_mb": 5.31,
+      "total_wall_s": 12.82,
+      "eps": 533.4,
+      "peak_rss_mb": 46.7,
+      "compression": 7.17,
+      "incidents": 5,
+      "eval_scorecard": {
+        "detection_pct": 100.0,
+        "labels_pct": 100.0,
+        "rebuilt_pct": 100.0,
+        "false_alarms_strict_pct": 0.0
+      }
+    }
+  ],
+  "code_audit": {
+    "status": "completed",
+    "total_findings": 202,
+    "severity_counts": {
+      "CRITICAL": 0,
+      "HIGH": 181,
+      "MEDIUM": 0,
+      "LOW": 21,
+      "INFO": 0
+    },
+    "health_status": "NEEDS_ATTENTION",
+    "smoke_tests_passed": true
+  }
+}

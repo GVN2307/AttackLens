@@ -1,0 +1,38 @@
+{
+  "run_id": "bench_bench_synth_5m_1793627808",
+  "timestamp": "2026-11-02T13:57:16.408789+00:00",
+  "dataset_name": "bench_synth_5m",
+  "raw_size_bytes": 5568650,
+  "raw_size_mb": 5.31,
+  "total_events_in": 6837,
+  "total_events_ok": 6837,
+  "dropped_events": 0,
+  "total_wall_s": 27.8,
+  "ingest_throughput_mb_s": 0.19,
+  "events_per_second": 245.9,
+  "peak_rss_mb": 34.1,
+  "avg_cpu_percent": 0.0,
+  "parquet_size_bytes": 776600,
+  "compression_ratio": 7.17,
+  "alerts_count": 0,
+  "incidents_count": 0,
+  "stages": {
+    "profile": 0.359,
+    "ingest": 2.385,
+    "lookups": 0.34,
+    "detect": 19.722,
+    "episodes": 0.278,
+    "link": 0.598,
+    "incidents": 0.322,
+    "publish": 0.157,
+    "integrity": 0.973
+  },
+  "system_info": {
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "total_ram_gb": 15.7,
+    "python_version": "3.14.5",
+    "platform": "win32"
+  },
+  "output_directory": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\out\\bench_synth_5m_run2"
+}

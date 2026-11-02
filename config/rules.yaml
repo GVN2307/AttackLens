@@ -115,7 +115,7 @@ rules:
     technique: T1110
     sub_technique: T1110.001
     tactic: Credential Access
-    severity: 75
+    severity: 80
     secondary: {technique: T1078, tactic: Initial Access, severity: 85}
 
   - id: password_spray
@@ -125,7 +125,7 @@ rules:
     technique: T1110
     sub_technique: T1110.003
     tactic: Credential Access
-    severity: 75
+    severity: 80
     secondary: {technique: T1078, tactic: Initial Access, severity: 85}
 
   - id: account_created_then_elevated
@@ -475,7 +475,7 @@ rules:
     technique: T1110
     sub_technique: T1110.001
     tactic: Credential Access
-    severity: 75
+    severity: 80
     secondary: {technique: T1078, tactic: Initial Access, severity: 85}
 
   - id: fw_admin_spray          # one external IP failing for many admin accounts
@@ -485,7 +485,7 @@ rules:
     technique: T1110
     sub_technique: T1110.003
     tactic: Credential Access
-    severity: 75
+    severity: 80
     secondary: {technique: T1078, tactic: Initial Access, severity: 85}
 
   - id: vpn_bruteforce_success  # VPN (logon_type 10) failures then success for one user
@@ -496,7 +496,7 @@ rules:
     technique: T1110
     sub_technique: T1110.001
     tactic: Credential Access
-    severity: 75
+    severity: 80
     secondary: {technique: T1133, tactic: Initial Access, severity: 85}
 
   # ---------------- firewall pack B ----------------

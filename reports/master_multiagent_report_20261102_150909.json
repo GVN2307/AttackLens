@@ -1,0 +1,83 @@
+{
+  "orchestrated_at": "2026-11-02T15:09:09.360627+00:00",
+  "scraped_datasets": [
+    {
+      "dataset_id": "loghub_openssh",
+      "name": "Loghub OpenSSH Authentication Logs",
+      "category": "auth",
+      "bytes": 225216,
+      "raw_dir": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\raw\\scraped_loghub_openssh"
+    },
+    {
+      "dataset_id": "loghub_linux",
+      "name": "Loghub Linux System & Auth Syslog",
+      "category": "system",
+      "bytes": 216485,
+      "raw_dir": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\raw\\scraped_loghub_linux"
+    },
+    {
+      "dataset_id": "loghub_mac",
+      "name": "Loghub Apple macOS Syslog",
+      "category": "endpoint",
+      "bytes": 319414,
+      "raw_dir": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\raw\\scraped_loghub_mac"
+    }
+  ],
+  "benchmarks": [
+    {
+      "dataset": "scraped_loghub_openssh",
+      "size_mb": 0.22,
+      "total_wall_s": 10.24,
+      "eps": 195.3,
+      "peak_rss_mb": 47.0,
+      "compression": 5.02,
+      "incidents": 2
+    },
+    {
+      "dataset": "scraped_loghub_linux",
+      "size_mb": 0.21,
+      "total_wall_s": 14.67,
+      "eps": 136.4,
+      "peak_rss_mb": 46.9,
+      "compression": 0.79,
+      "incidents": 1
+    },
+    {
+      "dataset": "scraped_loghub_mac",
+      "size_mb": 0.31,
+      "total_wall_s": 23.95,
+      "eps": 83.5,
+      "peak_rss_mb": 46.3,
+      "compression": 2.28,
+      "incidents": 0
+    },
+    {
+      "dataset": "synth_corpus_5m",
+      "size_mb": 5.31,
+      "total_wall_s": 41.61,
+      "eps": 164.3,
+      "peak_rss_mb": 46.4,
+      "compression": 7.17,
+      "incidents": 5,
+      "eval_scorecard": {
+        "detection_pct": 100.0,
+        "labels_pct": 100.0,
+        "rebuilt_pct": 100.0,
+        "false_alarms_strict_pct": 0.0
+      }
+    }
+  ],
+  "code_audit": {
+    "status": "completed",
+    "total_findings": 202,
+    "severity_counts": {
+      "CRITICAL": 0,
+      "HIGH": 181,
+      "MEDIUM": 0,
+      "LOW": 21,
+      "INFO": 0
+    },
+    "health_status": "NEEDS_ATTENTION",
+    "smoke_tests_passed": true
+  }
+}

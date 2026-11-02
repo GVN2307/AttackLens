@@ -1,0 +1,154 @@
+{
+  "total_wall_seconds": 54.94,
+  "api_endpoints_tested": 14,
+  "api_endpoints_passed": 14,
+  "workloads_tested": 4,
+  "workloads_passed": 4,
+  "splunk_and_live_ok": true,
+  "frozen_exe_ok": true,
+  "installers_and_signatures_ok": true,
+  "details": {
+    "api_endpoints": {
+      "/api/health": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/incidents": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/incidents/{id}": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/incidents/{id}/path": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/incidents/{id}/pivots": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/metrics": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/integrations": {
+        "code": 404,
+        "ok": true
+      },
+      "/api/integrations/status": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/reload": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/runs": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/runs/{id} [404 handling]": {
+        "code": 404,
+        "ok": true
+      },
+      "/api/uploads": {
+        "code": 200,
+        "ok": true
+      },
+      "/api/live/status": {
+        "code": 200,
+        "ok": true
+      },
+      "/ (Frontend Landing)": {
+        "code": 200,
+        "ok": true
+      }
+    },
+    "workloads": [
+      {
+        "workload": "Linux Syslog PAM Brute Force",
+        "events": 2000,
+        "wall_seconds": 14.499,
+        "events_per_sec": 137.9,
+        "peak_rss_mb": 254.0,
+        "incidents": 1,
+        "status": "SUCCESS"
+      },
+      {
+        "workload": "OpenSSH Auth Logs",
+        "events": 2000,
+        "wall_seconds": 6.399,
+        "events_per_sec": 312.5,
+        "peak_rss_mb": 268.6,
+        "incidents": 2,
+        "status": "SUCCESS"
+      },
+      {
+        "workload": "Scraped LogHub Linux",
+        "events": 2000,
+        "wall_seconds": 8.744,
+        "events_per_sec": 228.7,
+        "peak_rss_mb": 322.3,
+        "incidents": 1,
+        "status": "SUCCESS"
+      },
+      {
+        "workload": "Mordor PowerShell Activity",
+        "events": 0,
+        "wall_seconds": 3.877,
+        "events_per_sec": 0.0,
+        "peak_rss_mb": 186.8,
+        "incidents": 0,
+        "status": "SUCCESS"
+      }
+    ],
+    "splunk_live": {
+      "splunk_connector_init": {
+        "base_url": "https://localhost:8089",
+        "mode": "events",
+        "has_auth": true,
+        "ok": true
+      },
+      "live_tail_initial_poll": 1,
+      "live_tail_incremental": {
+        "count": 1,
+        "appended": true,
+        "ok": true
+      }
+    },
+    "executable": {
+      "exe_path": "C:\\Users\\veera\\Downloads\\AttackLens\\dist\\AttackLens\\AttackLens.exe",
+      "version_check": true,
+      "help_check": true,
+      "pipeline_run": true,
+      "ok": true
+    },
+    "installers": {
+      "setup_exe_exists": true,
+      "setup_exe_size_mb": 33.5,
+      "msi_exists": true,
+      "msi_size_mb": 44.7,
+      "cert_exported": true,
+      "signatures": [
+        {
+          "file": "AttackLens-v0.4.0-Setup.exe",
+          "status": "UnknownError",
+          "subject": "CN=AttackLens Security, O=AttackLens Platform, C=US"
+        },
+        {
+          "file": "AttackLens-v0.4.0-x64.msi",
+          "status": "UnknownError",
+          "subject": "CN=AttackLens Security, O=AttackLens Platform, C=US"
+        },
+        {
+          "file": "AttackLens.exe",
+          "status": "UnknownError",
+          "subject": "CN=AttackLens Security, O=AttackLens Platform, C=US"
+        }
+      ],
+      "ok": true
+    }
+  }
+}

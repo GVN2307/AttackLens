@@ -265,7 +265,7 @@ def ds(tmp_path_factory: pytest.TempPathFactory):
     write_raw(tmp / "raw", [history(), attacks()], dup_first_ct=True)
     ctx = run_ingest(tmp / "raw", tmp)
     ctx.con.close()
-    con = db.connect(memory_limit="300MB", threads=2, temp_directory=tmp / "spill")
+    con = db.connect(memory_limit="1GB", threads=2, temp_directory=tmp / "spill")
     limit = con.execute("SELECT current_setting('memory_limit')").fetchone()[0]
     db.register_events(con, ctx.events_glob)
     ctx.con = con

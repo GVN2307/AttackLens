@@ -1,0 +1,38 @@
+{
+  "run_id": "bench_scraped_loghub_linux_1793631579",
+  "timestamp": "2026-11-02T14:59:48.935472+00:00",
+  "dataset_name": "scraped_loghub_linux",
+  "raw_size_bytes": 217284,
+  "raw_size_mb": 0.21,
+  "total_events_in": 2000,
+  "total_events_ok": 2000,
+  "dropped_events": 0,
+  "total_wall_s": 9.14,
+  "ingest_throughput_mb_s": 0.02,
+  "events_per_second": 218.7,
+  "peak_rss_mb": 36.1,
+  "avg_cpu_percent": 0.0,
+  "parquet_size_bytes": 275249,
+  "compression_ratio": 0.79,
+  "alerts_count": 0,
+  "incidents_count": 1,
+  "stages": {
+    "profile": 0.012,
+    "ingest": 0.959,
+    "lookups": 0.218,
+    "detect": 5.013,
+    "episodes": 0.214,
+    "link": 0.156,
+    "incidents": 0.189,
+    "publish": 0.122,
+    "integrity": 0.366
+  },
+  "system_info": {
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "total_ram_gb": 15.7,
+    "python_version": "3.14.5",
+    "platform": "win32"
+  },
+  "output_directory": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\out\\test_linux_patch"
+}

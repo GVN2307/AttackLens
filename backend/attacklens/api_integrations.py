@@ -309,8 +309,8 @@ class IntegrationsService:
         for p in [*self.loops.values(), self.live]:
             try:
                 _terminate(p)
-            except Exception:  # noqa: BLE001 - best effort at exit
-                pass
+            except Exception as exc:  # best effort at exit
+                log.debug('Connector exit error: %s', exc)
         self.loops.clear()
         self.live = None
 

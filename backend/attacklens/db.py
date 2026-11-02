@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -19,15 +20,21 @@ SRC_FILE_COL = "__al_src_file"
 HIVE_TYPES = "{'source_type': 'VARCHAR', 'ts_ok': 'BOOLEAN', 'event_day': 'DATE'}"
 
 
+_MEM_LIMIT_RE = re.compile(r"^[0-9]+\s*(?:[KMGTP]?B)?$", re.IGNORECASE)
+
+
 def connect(memory_limit: str = "5GB", threads: int | None = None,
             temp_directory: str | Path = "data/spill", database: str = ":memory:") -> duckdb.DuckDBPyConnection:
     Path(temp_directory).mkdir(parents=True, exist_ok=True)
+    if not isinstance(memory_limit, str) or not _MEM_LIMIT_RE.match(memory_limit.strip()):
+        raise ValueError(f"Invalid memory_limit format: {memory_limit!r}")
+    num_threads = max(1, int(threads or os.cpu_count() or 4))
     con = duckdb.connect(database)
     con.execute("SET TimeZone='UTC'")
-    con.execute(f"SET memory_limit='{memory_limit}'")
+    con.execute(f"SET memory_limit='{memory_limit.strip()}'")
     con.execute(f"SET temp_directory={sql_path(temp_directory)}")
     con.execute("SET preserve_insertion_order=false")
-    con.execute(f"SET threads={int(threads or os.cpu_count() or 4)}")
+    con.execute(f"SET threads={num_threads}")
     return con
 
 

@@ -292,8 +292,46 @@ def create_app(state: AppState | None = None) -> FastAPI:
 def _mount_frontend(app: FastAPI, dist: Path = DIST_DIR) -> None:
     """Serve the built SPA (after /api routes): static assets + index.html fallback for client routes."""
     index = dist / "index.html"
+    if not index.is_file() and getattr(sys, "frozen", False):
+        for candidate in [
+            REPO_ROOT / "_internal" / "frontend" / "dist",
+            Path(getattr(sys, "_MEIPASS", "")) / "frontend" / "dist",
+            Path(sys.executable).parent / "frontend" / "dist",
+        ]:
+            if (candidate / "index.html").is_file():
+                dist = candidate
+                index = dist / "index.html"
+                break
     if not index.is_file():
-        log.info("api: %s not built; serving API only", dist)
+        log.info("api: %s not built; serving API and dev landing", dist)
+        from fastapi.responses import HTMLResponse
+
+        @app.get("/", include_in_schema=False, response_class=HTMLResponse)
+        def dev_landing() -> str:
+            return """<!DOCTYPE html>
+<html>
+<head><title>AttackLens API</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 3rem; }
+.card { background: #111827; border: 1px solid #374151; padding: 2rem; border-radius: 8px; max-width: 600px; }
+h1 { color: #60a5fa; margin-top: 0; }
+a { color: #38bdf8; }
+pre, code { background: #1f2937; padding: 3px 6px; border-radius: 4px; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>AttackLens API is Running</h1>
+  <p>The backend is active. Check API health at <a href="/api/health"><code>/api/health</code></a>.</p>
+  <p><b>Web UI Not Built Yet:</b></p>
+  <p>To view the full React web application:
+  <pre><code>cd frontend && npm install && npm run build</code></pre>
+  Or launch the Vite dev server on port 5173:
+  <pre><code>cd frontend && npm run dev</code></pre>
+  </p>
+</div>
+</body>
+</html>"""
         return
     if (dist / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")

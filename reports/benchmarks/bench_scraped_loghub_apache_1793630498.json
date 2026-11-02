@@ -1,0 +1,38 @@
+{
+  "run_id": "bench_scraped_loghub_apache_1793630498",
+  "timestamp": "2026-11-02T14:41:43.854395+00:00",
+  "dataset_name": "scraped_loghub_apache",
+  "raw_size_bytes": 172040,
+  "raw_size_mb": 0.16,
+  "total_events_in": 2000,
+  "total_events_ok": 0,
+  "dropped_events": 2000,
+  "total_wall_s": 5.23,
+  "ingest_throughput_mb_s": 0.03,
+  "events_per_second": 0.0,
+  "peak_rss_mb": 46.6,
+  "avg_cpu_percent": 0.0,
+  "parquet_size_bytes": 0,
+  "compression_ratio": 172040.0,
+  "alerts_count": 0,
+  "incidents_count": 0,
+  "stages": {
+    "profile": 0.115,
+    "ingest": 0.029,
+    "lookups": 0.037,
+    "detect": 2.954,
+    "episodes": 0.049,
+    "link": 0.166,
+    "incidents": 0.058,
+    "publish": 0.013,
+    "integrity": 0.053
+  },
+  "system_info": {
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "total_ram_gb": 15.7,
+    "python_version": "3.14.5",
+    "platform": "win32"
+  },
+  "output_directory": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\out\\bench_scraped_loghub_apache_20261102_144115"
+}

@@ -1216,7 +1216,7 @@ syslog:
   pre_unwrap: '^message repeated (\d+) times: \[ ?(.*?) ?\]$'
   # process name normalisation, first match wins (lower-cased name tested), applied at ingest
   normalise_process:
-    - {regex: '^sshd(?:-session|-auth)?$', name: sshd}
+    - {regex: '^sshd(?:\(pam_unix\))?(?:-session|-auth)?$', name: sshd}
     - {regex: '^crond?$', name: cron}
     - {regex: '^(?:audisp-syslog|audispd|auditd)$', name: auditd}
   # Payload dispatch (profile.py): a header whose msg is CEF goes to the cef parser; a msg matching a kv source's
@@ -1293,6 +1293,23 @@ syslog:
       outcome: failure
       fields: {user: 1, src_ip: 2, src_port: 3}
       const: {dst_port: "22", logon_type: "10"}
+    - process: sshd
+      regex: '^authentication failure;.*?rhost=([^\s;]+).*?\buser=(\S+)'
+      action: login_failed
+      outcome: failure
+      fields: {src_ip: 1, user: 2}
+      const: {dst_port: "22", logon_type: "10"}
+    - process: sshd
+      regex: '^authentication failure;.*?rhost=([^\s;]+)'
+      action: login_failed
+      outcome: failure
+      fields: {src_ip: 1}
+      const: {dst_port: "22", logon_type: "10", user: "root"}
+    - process: sshd
+      regex: '^check pass; user unknown'
+      action: login_failed
+      outcome: failure
+      const: {dst_port: "22", logon_type: "10", user: "unknown"}
     # pam_unix auth failure: outcome failure but action other, so it is not double-counted with the
     # 'Failed password' line sshd / sudo write for the same attempt
     - process_regex: '^(?:sshd|sudo|su|login)$'

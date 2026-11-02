@@ -1,0 +1,38 @@
+{
+  "run_id": "bench_scraped_loghub_openssh_1793632155",
+  "timestamp": "2026-11-02T15:09:26.005346+00:00",
+  "dataset_name": "scraped_loghub_openssh",
+  "raw_size_bytes": 226025,
+  "raw_size_mb": 0.22,
+  "total_events_in": 2000,
+  "total_events_ok": 2000,
+  "dropped_events": 0,
+  "total_wall_s": 10.24,
+  "ingest_throughput_mb_s": 0.02,
+  "events_per_second": 195.3,
+  "peak_rss_mb": 47.0,
+  "avg_cpu_percent": 0.0,
+  "parquet_size_bytes": 45040,
+  "compression_ratio": 5.02,
+  "alerts_count": 0,
+  "incidents_count": 2,
+  "stages": {
+    "profile": 0.013,
+    "ingest": 0.704,
+    "lookups": 0.046,
+    "detect": 6.219,
+    "episodes": 0.184,
+    "link": 0.326,
+    "incidents": 0.168,
+    "publish": 0.12,
+    "integrity": 0.313
+  },
+  "system_info": {
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "total_ram_gb": 15.7,
+    "python_version": "3.14.5",
+    "platform": "win32"
+  },
+  "output_directory": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\out\\bench_scraped_loghub_openssh_20261102_150909"
+}

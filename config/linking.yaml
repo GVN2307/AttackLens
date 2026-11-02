@@ -117,6 +117,12 @@ gate:
     min_confidence: 80
     label: "Single-step critical"
     techniques:
+      # Password Guessing / Brute Force / Password Spray: high-frequency attacks on external services
+      - {id: T1110, min_confidence: 80}
+      - {id: T1110.001, min_confidence: 80}
+      - {id: T1110.003, min_confidence: 80}
+      # Network Service Scanning / Recon Probes
+      - {id: T1046, min_confidence: 80}
       # OS Credential Dumping (LSASS, SAM, NTDS, DCSync, shadow): never routine; one dump = every cached credential.
       - T1003
       # Disable or Modify Windows Event Log: blinds the defender; no business reason on a production host.

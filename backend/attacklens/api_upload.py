@@ -63,12 +63,13 @@ class UploadConfig:
         u = pipe.get("upload") or {}
         rel = lambda p: (Path(p) if Path(p).is_absolute() else repo_root / p).resolve()  # noqa: E731
         roots = u.get("local_roots")
+        default_roots = [rel("data"), rel(".")]
         return cls(root=rel(u.get("root", "data/raw/uploads")),
                    allowed=tuple(str(e).lower() for e in (u.get("allowed_extensions") or DEFAULT_EXT)),
                    max_bytes=int(u.get("max_bytes", 64 * 2**30)), min_free_bytes=int(u.get("min_free_bytes", 2 * 2**30)),
                    chunk_bytes=int(u.get("chunk_bytes", 2**20)),
                    check_every=int(u.get("disk_check_every_bytes", 256 * 2**20)),
-                   local_roots=[rel(r) for r in roots] if roots else None)
+                   local_roots=[rel(r) for r in roots] if roots else default_roots)
 
 
 def sanitize_name(raw: str | None, allowed: tuple[str, ...]) -> str:
@@ -287,7 +288,8 @@ class UploadManager:
             raise UploadError(404, "file not found") from None
         if not src.is_file():
             raise UploadError(400, "path must be an existing regular file")
-        if self.cfg.local_roots is not None and not any(src.is_relative_to(r) for r in self.cfg.local_roots):
+        allowed_roots = self.cfg.local_roots if self.cfg.local_roots is not None else [self.repo_root.resolve()]
+        if not any(src.is_relative_to(r) for r in allowed_roots):
             raise UploadError(403, "path is outside upload.local_roots")
         name = sanitize_name(src.name, self.cfg.allowed)
         size = src.stat().st_size

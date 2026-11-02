@@ -1,0 +1,38 @@
+{
+  "run_id": "bench_openssh_test_1793629720",
+  "timestamp": "2026-11-02T14:28:52.459168+00:00",
+  "dataset_name": "openssh_test",
+  "raw_size_bytes": 226025,
+  "raw_size_mb": 0.22,
+  "total_events_in": 2000,
+  "total_events_ok": 2000,
+  "dropped_events": 0,
+  "total_wall_s": 12.37,
+  "ingest_throughput_mb_s": 0.02,
+  "events_per_second": 161.7,
+  "peak_rss_mb": 34.5,
+  "avg_cpu_percent": 0.0,
+  "parquet_size_bytes": 45040,
+  "compression_ratio": 5.02,
+  "alerts_count": 0,
+  "incidents_count": 2,
+  "stages": {
+    "profile": 0.013,
+    "ingest": 0.815,
+    "lookups": 0.081,
+    "detect": 7.422,
+    "episodes": 0.304,
+    "link": 0.46,
+    "incidents": 0.201,
+    "publish": 0.114,
+    "integrity": 0.278
+  },
+  "system_info": {
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 10,
+    "total_ram_gb": 15.7,
+    "python_version": "3.14.5",
+    "platform": "win32"
+  },
+  "output_directory": "C:\\Users\\veera\\Downloads\\AttackLens\\data\\out\\bench_openssh_final"
+}
