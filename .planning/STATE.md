@@ -26,6 +26,7 @@
 | P5-02 | Upgrade | `httpc.py`: `resolve_and_check()` DNS check + `_PinnedHTTPHandler`/`_PinnedHTTPSHandler` IP pinning | Fixed & Verified |
 | P5-03 | Upgrade | `secrets_store.py`: opt-in `fernet-env` backend via `ATTACKLENS_SECRETS_KEY` (DPAPI unchanged on Windows) | Implemented (skipped in venv w/o `cryptography`) |
 | P5-04 | Upgrade | `api_upload.py` / `api_guard.py` / `api.py`: `max_concurrent` (2) upload cap + `RateLimitMiddleware` (60/min) | Fixed & Verified |
+| P6-01 | Site | `site/index.html` + `site/preview.png` + `.github/workflows/pages.yml` + `README.md` link | Complete & Pushed |
 
 ## Next Action
 

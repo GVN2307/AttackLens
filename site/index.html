@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AttackLens — Kill Chain &amp; Attack Path Analysis</title>
+  <meta name="description" content="A fast, local-first kill-chain analysis dashboard for Windows and Docker. Runs on your laptop, shares on your Wi-Fi, no cloud required." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --app: #f5f4ee;
+      --panel: #ffffff;
+      --subtle: rgba(250, 252, 250, 0.9);
+      --line: #eae9e3;
+      --line-strong: #d6d4cc;
+      --unobs: #f1f0ea;
+      --ink: #0a0a0a;
+      --ink-2: #3d3f3b;
+      --muted: #6b6e68;
+      --brand: #04db7f;
+      --accent: #027a47;
+      --accent-tint: #eafbf3;
+      --shadow-card: 0 1px 2px rgba(8, 12, 10, 0.04), 0 2px 6px rgba(8, 12, 10, 0.05);
+      --shadow-lift: 0 10px 30px rgba(8, 12, 10, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--app);
+      color: var(--ink);
+      font-family: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono {
+      font-family: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Top bar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--subtle);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+    .nav-links { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+    .nav-links a { font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 6px 14px; border-radius: 999px; transition: background .15s, color .15s; }
+    .nav-links a:hover { background: var(--unobs); color: var(--ink); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 36px; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      cursor: pointer; border: 1px solid transparent; transition: all .15s ease; white-space: nowrap;
+    }
+    .btn-lg { height: 44px; padding: 0 22px; font-size: 14px; font-weight: 600; }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-dark:hover { background: #262626; }
+    .btn-light { background: var(--panel); color: var(--ink); border-color: var(--line-strong); }
+    .btn-light:hover { background: var(--unobs); }
+
+    /* Badges & Eyebrows */
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--line);
+      font-size: 12px; color: var(--ink-2);
+    }
+    .badge-mint { background: var(--accent-tint); border-color: rgba(4, 219, 127, 0.35); color: var(--accent); font-weight: 500; }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--brand); display: inline-block; }
+    .eyebrow {
+      font-size: 11px; font-weight: 500; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted);
+    }
+
+    /* Sections */
+    .hero { text-align: center; padding: 72px 0 48px; }
+    .hero h1 {
+      font-size: clamp(34px, 5vw, 54px); line-height: 1.08; letter-spacing: -0.03em;
+      margin: 20px auto 16px; max-width: 780px; font-weight: 600;
+    }
+    .hero p.lead {
+      font-size: 17px; color: var(--ink-2); max-width: 620px; margin: 0 auto 28px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
+    .trust { font-size: 13px; color: var(--muted); }
+    .preview-wrap {
+      margin: 44px auto 0; background: var(--panel); border: 1px solid var(--line);
+      border-radius: 20px; padding: 10px; box-shadow: var(--shadow-lift);
+    }
+    .preview-wrap img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+
+    section.block { padding: 56px 0; }
+    .section-head { margin-bottom: 28px; }
+    .section-head h2 { font-size: 28px; letter-spacing: -0.02em; margin: 6px 0 8px; }
+    .section-head p { color: var(--ink-2); margin: 0; max-width: 640px; }
+
+    /* Cards */
+    .card {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 16px; padding: 24px; box-shadow: var(--shadow-card);
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .dl-card { display: flex; flex-direction: column; gap: 14px; }
+    .dl-card h3 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .dl-file {
+      display: inline-block; font-size: 12px; color: var(--ink-2);
+      background: var(--app); border: 1px solid var(--line);
+      border-radius: 8px; padding: 5px 10px; word-break: break-all;
+    }
+    .dl-desc { margin: 0; font-size: 14px; color: var(--ink-2); flex: 1; }
+    .feat-card h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: -0.01em; }
+    .feat-card p { margin: 0; font-size: 14px; color: var(--ink-2); }
+
+    /* Code box */
+    .cmd-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--app); border: 1px solid var(--line);
+      border-radius: 12px; padding: 14px 16px; overflow-x: auto;
+    }
+    .cmd-box code { font-size: 13px; color: var(--ink); white-space: pre-wrap; word-break: break-all; }
+
+    /* Security strip */
+    .sec-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+    }
+    .sec-item .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+    .sec-item .val { font-size: 14px; font-weight: 600; margin-top: 4px; color: var(--ink); }
+
+    footer {
+      border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 0 44px;
+      font-size: 13px; color: var(--muted);
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 900px) {
+      .grid-3 { grid-template-columns: 1fr; }
+      .sec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#0A0A0A" />
+          <circle cx="14" cy="14" r="6" fill="none" stroke="#04DB7F" stroke-width="2.6" />
+          <path d="M18.6 18.6l5.4 5.4" stroke="#04DB7F" stroke-width="2.6" stroke-linecap="round" />
+        </svg>
+        <span>AttackLens</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#downloads">Downloads</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-light" href="https://github.com/GVN2307/AttackLens" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="btn btn-dark" href="#downloads">Download v0.4.0</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <span class="badge mono"><span class="dot" aria-hidden="true"></span> v0.4.0 · Local-first · Open Source</span>
+      <h1>Turn raw security logs into clear attack paths.</h1>
+      <p class="lead">
+        A fast, local-first kill-chain analysis dashboard for Windows and Docker. Runs on your laptop, shares on your Wi-Fi, no cloud required.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-dark btn-lg" href="#downloads">Download for Windows</a>
+        <a class="btn btn-light btn-lg" href="#quickstart">Docker Quick Start</a>
+      </div>
+      <p class="trust">MIT License · Built with DuckDB, FastAPI &amp; SigmaHQ · Zero telemetry</p>
+      <div class="preview-wrap">
+        <img src="./preview.png" alt="AttackLens dashboard showing scorecard, incident list, and attack path timeline" />
+      </div>
+    </section>
+
+    <!-- Downloads -->
+    <section id="downloads" class="block">
+      <div class="section-head">
+        <div class="eyebrow mono">Downloads</div>
+        <h2>Download AttackLens v0.4.0</h2>
+        <p>Choose your preferred Windows package or run the Docker container on macOS, Linux, or Windows.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card dl-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <h3>Windows Installer</h3>
+            <span class="badge badge-mint">Recommended</span>
+          </div>
+          <code class="dl-file">AttackLens-v0.4.0-Setup.exe</code>
+          <p class="dl-desc">One-click desktop installer with Start Menu &amp; desktop shortcuts. Easiest way to get started on Windows 10/11.</p>
+          <a class="btn btn-dark" href="https://github.com/GVN2307/AttackLens/releases/latest" target="_blank" rel="noopener noreferrer">Download .exe ↗</a>
+        </article>
+
+        <article class="card dl-card">
+          <h3>Enterprise MSI</h3>
+          <code class="dl-file">AttackLens-v0.4.0-x64.msi</code>
+          <p class="dl-desc">Standard Windows Installer package for IT teams and silent or managed fleet deployments.</p>
+          <a class="btn btn-light" href="https://github.com/GVN2307/AttackLens/releases/latest" target="_blank" rel="noopener noreferrer">Download .msi ↗</a>
+        </article>
+
+        <article class="card dl-card">
+          <h3>Portable ZIP</h3>
+          <code class="dl-file">AttackLens-v0.4.0-win64-portable.zip</code>
+          <p class="dl-desc">Unzip anywhere and run <code>AttackLens.exe</code> directly without modifying system folders or installing.</p>
+          <a class="btn btn-light" href="https://github.com/GVN2307/AttackLens/releases/latest" target="_blank" rel="noopener noreferrer">Download .zip ↗</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Docker Quick Start -->
+    <section id="quickstart" class="block">
+      <div class="section-head">
+        <div class="eyebrow mono">Quick Start</div>
+        <h2>Run anywhere with Docker</h2>
+        <p>Start the full dashboard, API, and demo dataset in one command — works identically on Windows, macOS, and Linux.</p>
+      </div>
+      <div class="card">
+        <div class="cmd-box">
+          <code id="docker-cmd">git clone https://github.com/GVN2307/AttackLens.git &amp;&amp; cd AttackLens &amp;&amp; docker compose up -d</code>
+          <button id="copy-docker" class="btn btn-dark" type="button">Copy</button>
+        </div>
+        <p style="margin:14px 0 0;font-size:14px;color:var(--ink-2);">
+          Opens at <code class="mono" style="background:var(--app);padding:2px 6px;border-radius:6px;border:1px solid var(--line);">http://localhost:8000</code>.
+          Want to share with teammates on the same Wi-Fi? Open the built-in <strong>Server</strong> tab to see your local IP and 3-step sharing guide.
+        </p>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="block">
+      <div class="section-head">
+        <div class="eyebrow mono">Capabilities</div>
+        <h2>Everything you need to trace an incident</h2>
+        <p>Built to turn gigabytes of raw telemetry into an explainable, MITRE ATT&amp;CK-mapped attack path in minutes.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card feat-card">
+          <h3>9-Stage DuckDB Pipeline</h3>
+          <p>Streams and normalizes JSON, CSV, syslog, CEF, and Windows XML into partitioned Parquet with bounded RAM.</p>
+        </article>
+        <article class="card feat-card">
+          <h3>SigmaHQ Rule Engine</h3>
+          <p>Includes community detection rules mapped straight to MITRE ATT&amp;CK tactics and techniques.</p>
+        </article>
+        <article class="card feat-card">
+          <h3>Log Integrity Checks</h3>
+          <p>Automatically spots wiped, truncated, or suspiciously altered log files before you trust an incident.</p>
+        </article>
+        <article class="card feat-card">
+          <h3>SIEM &amp; Cloud Connectors</h3>
+          <p>Connect Elastic, Splunk, Microsoft Sentinel, AWS CloudTrail, Azure Monitor, and Google Cloud Logging.</p>
+        </article>
+        <article class="card feat-card">
+          <h3>Encrypted Secret Vault</h3>
+          <p>Stores integration credentials encrypted with Windows DPAPI or optional Linux/Docker Fernet encryption.</p>
+        </article>
+        <article class="card feat-card">
+          <h3>Local Server &amp; Sharing UI</h3>
+          <p>Shows your Wi-Fi IP, listening posture, and copy-paste sharing steps right inside the dashboard.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Security strip -->
+    <section id="security" class="block">
+      <div class="section-head">
+        <div class="eyebrow mono">Security posture</div>
+        <h2>Hardened for local and team use</h2>
+        <p>Private by default, with practical guardrails already built in when you decide to share across a network.</p>
+      </div>
+      <div class="card sec-strip">
+        <div class="sec-item">
+          <div class="label mono">Network Default</div>
+          <div class="val">127.0.0.1 loopback only</div>
+        </div>
+        <div class="sec-item">
+          <div class="label mono">Optional Auth</div>
+          <div class="val">Bearer API token</div>
+        </div>
+        <div class="sec-item">
+          <div class="label mono">SSRF Defense</div>
+          <div class="val">DNS check &amp; IP pinning</div>
+        </div>
+        <div class="sec-item">
+          <div class="label mono">Browser Safety</div>
+          <div class="val">Strict CSP &amp; rate limits</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>AttackLens · MIT License · Local-first security analytics</span>
+      <div class="footer-links">
+        <a href="https://github.com/GVN2307/AttackLens" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/GVN2307/AttackLens/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/GVN2307/AttackLens/blob/main/README.md" target="_blank" rel="noopener noreferrer">Docs</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const btn = document.getElementById('copy-docker');
+    const cmd = document.getElementById('docker-cmd');
+    if (btn && cmd) {
+      btn.addEventListener('click', () => {
+        navigator.clipboard?.writeText(cmd.textContent || '').then(() => {
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+        }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

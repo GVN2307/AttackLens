@@ -9,6 +9,7 @@
 | **Phase 3** | Container, CLI & Verification Hygiene | REQ-SEC-09, REQ-SEC-10, REQ-SEC-11 | Complete |
 | **Phase 4** | Security Headers & Optional Bearer Auth | REQ-SEC-12, REQ-SEC-13 | Complete |
 | **Phase 5** | Container, DNS Pinning, Secrets & Rate Limits | REQ-SEC-14, REQ-SEC-15, REQ-SEC-16, REQ-SEC-17 | Complete |
+| **Phase 6** | GitHub Pages Landing & Download Page | Public site, download cards, Pages workflow | Complete |
 
 ## Phase 1: API, Upload & Guard Hardening
 - **Plan**: `.planning/phases/01-api-upload-hardening/01-PLAN.md`
