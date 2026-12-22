@@ -9,7 +9,7 @@ FROM node:22-slim AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 # lockfile was produced on Windows; fall back to `npm install` if platform-specific optional deps are missing
-RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
@@ -32,6 +32,9 @@ COPY tools/gen_dataset.py tools/scenarios.py tools/
 COPY tools/cloud_attacks tools/cloud_attacks
 COPY reports/edr_log_generator.py reports/edr_log_generator.py
 COPY --from=web /web/dist frontend/dist
+RUN groupadd --system attacklens && useradd --system --gid attacklens --home /app attacklens \
+    && mkdir -p /app/data && chown -R attacklens:attacklens /app
+USER attacklens
 EXPOSE 8000
 # First start: generate a small demo set and run the pipeline (with ground truth -> eval_scorecard.json),
 # then serve. Later starts reuse data/out/$DEMO_SET from the mounted ./data volume. The set has its own name so the

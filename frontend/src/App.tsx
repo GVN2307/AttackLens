@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getIncident, getIncidents, getLiveStatus, getMetrics, type LiveStatus } from './api'
 import { AddDataPage } from './components/AddDataPage'
 import { ConnectionsPage } from './components/integrations/ConnectionsPage'
+import { ServerPage } from './components/ServerPage'
 import { IncidentList } from './components/IncidentList'
 import { KpiStrip } from './components/KpiStrip'
 import { StatusBar } from './components/StatusBar'
@@ -20,18 +21,25 @@ const STATUS_POLL_MS = 5000
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** Views: incident analysis (default), the "Add data" page (#add-data) and "Connections" (#connections). */
-export type View = 'incidents' | 'add' | 'connections'
+export type View = 'incidents' | 'add' | 'connections' | 'server'
 const ADD_HASH = 'add-data'
 const CONN_HASH = 'connections'
+const SERVER_HASH = 'server'
 
 function viewOfHash(hash: string): View {
-  return hash === `#${ADD_HASH}` ? 'add' : hash === `#${CONN_HASH}` ? 'connections' : 'incidents'
+  return hash === `#${ADD_HASH}`
+    ? 'add'
+    : hash === `#${CONN_HASH}`
+      ? 'connections'
+      : hash === `#${SERVER_HASH}`
+        ? 'server'
+        : 'incidents'
 }
 
 function hashId(): string | null {
   try {
     const h = decodeURIComponent(window.location.hash.replace(/^#/, ''))
-    return h && h !== ADD_HASH && h !== CONN_HASH ? h : null
+    return h && h !== ADD_HASH && h !== CONN_HASH && h !== SERVER_HASH ? h : null
   } catch {
     // Malformed hash (e.g. "#%E0"): ignore it and fall back to no selection.
     return null
@@ -206,7 +214,19 @@ export default function App() {
   const goView = useCallback((v: View) => {
     setView(v)
     const sel = selectedRef.current
-    history.replaceState(null, '', v === 'add' ? `#${ADD_HASH}` : v === 'connections' ? `#${CONN_HASH}` : sel ? `#${encodeURIComponent(sel)}` : window.location.pathname)
+    history.replaceState(
+      null,
+      '',
+      v === 'add'
+        ? `#${ADD_HASH}`
+        : v === 'connections'
+          ? `#${CONN_HASH}`
+          : v === 'server'
+            ? `#${SERVER_HASH}`
+            : sel
+              ? `#${encodeURIComponent(sel)}`
+              : window.location.pathname,
+    )
   }, [])
 
   // From the "Add data" results: jump to an incident in the incidents view.
@@ -231,7 +251,11 @@ export default function App() {
   return (
     <div className="flex h-screen min-h-[700px] flex-col">
       <TopBar apiOk={apiOk} live={live} liveUpdatedAt={liveUpdatedAt} view={view} onView={goView} integrity={integrity} />
-      {view === 'connections' ? (
+      {view === 'server' ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+          <ServerPage />
+        </div>
+      ) : view === 'connections' ? (
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           <ConnectionsPage />
         </div>

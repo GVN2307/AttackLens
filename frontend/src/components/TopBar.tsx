@@ -5,7 +5,7 @@ import { fmtTime } from '../lib/format'
 import type { IntegrityState } from '../lib/integrity'
 import { IntegrityStatus } from './integrity/IntegrityStatus'
 
-type NavKey = 'incidents' | 'add' | 'connections'
+type NavKey = 'incidents' | 'add' | 'connections' | 'server'
 
 interface Props {
   view: NavKey
@@ -22,6 +22,7 @@ const NAV: { key: NavKey; label: string; hint: string }[] = [
   { key: 'incidents', label: 'Incidents', hint: 'Attack paths found in the current data' },
   { key: 'add', label: 'Add data', hint: 'Upload your own logs and analyse them' },
   { key: 'connections', label: 'Connections', hint: 'Connect a SIEM or cloud account, or send incidents out' },
+  { key: 'server', label: 'Server', hint: 'Local IP, Wi-Fi sharing steps, and cloud server guides' },
 ]
 
 export function TopBar({ view, onView, apiOk, live, liveUpdatedAt, integrity }: Props) {

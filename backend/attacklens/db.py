@@ -20,7 +20,7 @@ SRC_FILE_COL = "__al_src_file"
 HIVE_TYPES = "{'source_type': 'VARCHAR', 'ts_ok': 'BOOLEAN', 'event_day': 'DATE'}"
 
 
-_MEM_LIMIT_RE = re.compile(r"^[0-9]+\s*(?:[KMGTP]?B)?$", re.IGNORECASE)
+_MEM_LIMIT_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)?\s*(?:[KMGTP]?B)?$", re.IGNORECASE)
 
 
 def connect(memory_limit: str = "5GB", threads: int | None = None,

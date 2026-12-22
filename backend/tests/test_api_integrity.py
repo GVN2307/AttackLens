@@ -72,7 +72,7 @@ def _repo_integrity_listing() -> set[str]:
 @pytest.fixture()
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     cfg = UploadConfig(root=tmp_path / "data" / "raw" / "uploads", max_bytes=64 * 2**20, min_free_bytes=2**20,
-                       chunk_bytes=2**20, check_every=256 * 1024)
+                       chunk_bytes=2**20, check_every=256 * 1024, local_roots=[tmp_path.resolve()])
     (tmp_path / "bin").mkdir()
     (tmp_path / "bin" / "stub_run.py").write_text(STUB_RUN, encoding="utf-8")
     (tmp_path / "bin" / "incident.json").write_text(MOCK.read_text(encoding="utf-8"), encoding="utf-8")

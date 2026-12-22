@@ -22,7 +22,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 import yaml
 from fastapi import APIRouter, Request
@@ -40,7 +40,8 @@ log = logging.getLogger(__name__)
 
 MAX_BODY = 64 * 1024
 _LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-ALLOWED_ORIGINS = {norm_origin(f"http://{h}:{p}") for h in ("localhost", "127.0.0.1", "[::1]") for p in (5173, 8000)}
+ALLOWED_ORIGINS = {norm_origin(f"http://{h}:{p}") for h in ("localhost", "127.0.0.1", "[::1]")
+                   for p in (5173, 8000, 8087)}
 CLIENTS_ENV = "ATTACKLENS_INTEGRATIONS_ALLOW_CLIENTS"  # extra client hosts (e.g. a Docker bridge gateway)
 _CTRL = {chr(i) for i in range(32)} | {"\x7f"}
 
@@ -319,7 +320,7 @@ class IntegrationsService:
 def _client_ok(request: Request) -> bool:
     host = request.client.host if request.client else ""
     extra = {h.strip() for h in os.environ.get(CLIENTS_ENV, "").split(",") if h.strip()}
-    if host in ("testclient", "localhost") or host in extra:
+    if host == "localhost" or host in extra:
         return True
     try:
         ip = ipaddress.ip_address(host)
@@ -329,11 +330,12 @@ def _client_ok(request: Request) -> bool:
     return ip.is_loopback or bool(mapped and mapped.is_loopback)
 
 
-def _guard(request: Request) -> None:
+def _guard(request: Request, allowed_origins: set[str] | None = None) -> None:
     if not _client_ok(request):
         raise ApiError(403, "integrations API accepts local (loopback) clients only")
     origin = request.headers.get("origin")
-    if origin is not None and norm_origin(origin) not in ALLOWED_ORIGINS:
+    origins = allowed_origins if allowed_origins is not None else ALLOWED_ORIGINS
+    if origin is not None and norm_origin(origin) not in origins:
         raise ApiError(403, "cross-origin request refused")
 
 
@@ -354,14 +356,18 @@ async def _body(request: Request) -> Any:
         raise ApiError(422, "body is not valid JSON") from None
 
 
-def create_router(svc: IntegrationsService | None = None) -> APIRouter:
+def create_router(svc: IntegrationsService | None = None,
+                  allowed_origins: Iterable[str] | None = None) -> APIRouter:
     svc = svc or IntegrationsService()
+    origins = set(ALLOWED_ORIGINS)
+    if allowed_origins is not None:
+        origins.update(norm_origin(o) for o in allowed_origins)
     r = APIRouter(prefix="/api/integrations")
     r.service = svc  # type: ignore[attr-defined]
 
     async def call(request: Request, fn: Callable[..., Any], *args: Any, body: bool = False) -> JSONResponse:
         try:
-            _guard(request)
+            _guard(request, origins)
             extra = [await _body(request)] if body else []
             return JSONResponse(await run_in_threadpool(fn, *args, *extra))
         except ApiError as exc:

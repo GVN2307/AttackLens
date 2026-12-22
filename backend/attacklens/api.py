@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -24,7 +25,7 @@ from starlette.requests import ClientDisconnect
 import yaml
 from pydantic import BaseModel
 
-from attacklens.api_guard import OriginGuard, guard_config
+from attacklens.api_guard import BearerAuthGuard, OriginGuard, RateLimitMiddleware, SecurityHeadersMiddleware, guard_config
 from attacklens.api_runs import RunManager, resolve_path
 from attacklens.api_upload import UploadConfig, UploadError, UploadManager
 from attacklens.api_store import Store
@@ -143,6 +144,9 @@ def create_app(state: AppState | None = None) -> FastAPI:
     app.state.al = state
     # Added innermost first: TrustedHost (DNS rebinding) -> CORS -> OriginGuard (cross-site simple POSTs).
     app.add_middleware(OriginGuard, allowed_origins=state.allowed_origins)
+    app.add_middleware(BearerAuthGuard)
+    app.add_middleware(RateLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"],
                        allow_headers=["*"])
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=state.trusted_hosts, www_redirect=False)
@@ -200,7 +204,8 @@ def create_app(state: AppState | None = None) -> FastAPI:
 
     from attacklens import api_integrations  # UI-driven connect (catalog, settings, test, start/stop)
 
-    app.include_router(api_integrations.create_router(getattr(state, "integrations", None)))
+    app.include_router(api_integrations.create_router(getattr(state, "integrations", None),
+                                                      allowed_origins=state.allowed_origins))
 
     from attacklens import api_integrity  # log integrity / tamper reports (+ upload quick-scan auto-start)
 
@@ -209,6 +214,39 @@ def create_app(state: AppState | None = None) -> FastAPI:
     @app.get("/api/metrics")
     def metrics(st: AppState = Depends(fresh)) -> Response:
         return _raw(st.store.snap.metrics_bytes)
+
+    @app.get("/api/server/info")
+    def server_info(request: Request) -> dict[str, Any]:
+        import socket
+
+        from attacklens.api_guard import TOKEN_ENV
+
+        def _detect_local_ip() -> str:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                sock.connect(("192.0.2.1", 80))  # TEST-NET-1: no packet sent, picks default route interface
+                return sock.getsockname()[0]
+            except OSError:
+                try:
+                    return socket.gethostbyname(socket.gethostname())
+                except OSError:
+                    return "127.0.0.1"
+            finally:
+                sock.close()
+
+        local_ip = _detect_local_ip()
+        server = request.scope.get("server")
+        port = int(server[1]) if server and len(server) > 1 and server[1] else (request.url.port or 8087)
+        bound = str(server[0]) if server and server[0] else "127.0.0.1"
+        return {
+            "local_ip": local_ip,
+            "port": port,
+            "share_url": f"http://{local_ip}:{port}",
+            "listening_host": bound,
+            "network_enabled": bound not in ("127.0.0.1", "localhost", "::1", "[::1]", "testserver"),
+            "auth_enabled": bool(os.environ.get(TOKEN_ENV, "").strip()),
+            "platform": sys.platform,
+        }
 
     @app.post("/api/reload")
     def reload() -> dict[str, Any]:

@@ -254,6 +254,9 @@ def _clean(field: dict[str, Any], v: Any, current: Any) -> Any:
             raise FieldError("must be an http:// or https:// URL with a host", key)
         if u.username is not None or u.password is not None:
             raise FieldError("no credentials in the URL; use the secret fields", key)
+        blocked = httpc.is_blocked_url(v)
+        if blocked:
+            raise FieldError(blocked, key)
     return v
 
 

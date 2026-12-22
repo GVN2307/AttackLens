@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 import time
 from collections.abc import Callable, Collection
@@ -24,6 +25,7 @@ log = logging.getLogger(__name__)
 
 ENV_OUT = "ATTACKLENS_OUT"
 INDEX_FILE = "incidents_index.json"
+ID_RE = re.compile(r"^inc-[0-9a-f]{8}$")
 METRIC_FILES = {"run_metrics": "run_metrics.json", "eval_scorecard": "eval_scorecard.json",
                 "ingest_accounting": "ingest_accounting.json"}
 PATH_KEYS = ("id", "backbone", "branches", "edges")
@@ -94,9 +96,17 @@ def load_snapshot(out_dir: Path | None) -> Snapshot:
     incidents: dict[str, bytes] = {}
     paths: dict[str, bytes] = {}
     invalid = 0
+    inc_root = (out_dir / "incidents").resolve()
     for row in rows:
         inc_id = str(row["id"])
-        data = _read_json(out_dir / "incidents" / f"{inc_id}.json")
+        if not ID_RE.match(inc_id):
+            log.warning("api: skipping invalid incident id %r in index", inc_id[:64])
+            continue
+        inc_path = (inc_root / f"{inc_id}.json").resolve()
+        if not inc_path.is_relative_to(inc_root):
+            log.warning("api: skipping incident path outside incidents dir: %r", inc_id)
+            continue
+        data = _read_json(inc_path)
         if not isinstance(data, dict):
             log.warning("api: incident %s listed in index but file missing/unreadable", inc_id)
             continue

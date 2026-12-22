@@ -27,8 +27,10 @@ from attacklens.config import REPO_ROOT
 log = logging.getLogger(__name__)
 
 DIR_ENV = "ATTACKLENS_SECRETS_DIR"
+KEY_ENV = "ATTACKLENS_SECRETS_KEY"
 FILE_NAME = "integrations.json"
 SCHEME = "dpapi-user"
+FERNET_SCHEME = "fernet-env"
 REF_RE = re.compile(r"^[a-z][a-z0-9_]{0,40}\.[a-z][a-z0-9_]{0,40}$")
 _ENTROPY = b"attacklens-integrations-v1"
 _LOCK = threading.Lock()  # serializes read-modify-write within one process (the API)
@@ -47,8 +49,46 @@ def store_path() -> Path:
     return store_dir() / FILE_NAME
 
 
+def _fernet_key() -> bytes | None:
+    raw = os.environ.get(KEY_ENV, "").strip()
+    return raw.encode("ascii") if raw else None
+
+
+def _fernet_available() -> bool:
+    if _fernet_key() is None:
+        return False
+    try:
+        from cryptography.fernet import Fernet  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def _active_scheme() -> str | None:
+    if sys.platform == "win32":
+        return SCHEME
+    if _fernet_available():
+        return FERNET_SCHEME
+    return None
+
+
 def available() -> bool:
-    return sys.platform == "win32"
+    return _active_scheme() is not None
+
+
+def _fernet_crypt(data: bytes, protect: bool) -> bytes:
+    key = _fernet_key()
+    if key is None:
+        raise SecretsUnavailable(f"set {KEY_ENV} to a Fernet key to store encrypted secrets on this platform")
+    try:
+        from cryptography.fernet import Fernet, InvalidToken
+    except ImportError as exc:
+        raise SecretsUnavailable("cryptography package is required for non-Windows secret storage") from exc
+    f = Fernet(key)
+    try:
+        return f.encrypt(data) if protect else f.decrypt(data)
+    except (InvalidToken, ValueError) as exc:
+        raise SecretsUnavailable("Fernet protect/unprotect failed") from exc
 
 
 # ---- DPAPI (ctypes, stdlib only) -----------------------------------------------------------------------------------
@@ -84,67 +124,87 @@ def _dpapi(data: bytes, protect: bool) -> bytes:
 
 
 # ---- file ----------------------------------------------------------------------------------------------------------
-def _read() -> dict[str, str]:
+def _read() -> tuple[str, dict[str, str]]:
+    active = _active_scheme() or SCHEME
     try:
         data = json.loads(store_path().read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return {}
+        return active, {}
     except (OSError, ValueError) as exc:
         log.warning("secrets: cannot read %s (%s); treating as empty", FILE_NAME, type(exc).__name__)
-        return {}
-    ent = data.get("entries") if isinstance(data, dict) and data.get("scheme") == SCHEME else None
-    return {str(k): str(v) for k, v in ent.items() if isinstance(v, str)} if isinstance(ent, dict) else {}
+        return active, {}
+    scheme = data.get("scheme") if isinstance(data, dict) else None
+    if scheme not in (SCHEME, FERNET_SCHEME):
+        return active, {}
+    ent = data.get("entries")
+    entries = {str(k): str(v) for k, v in ent.items() if isinstance(v, str)} if isinstance(ent, dict) else {}
+    return str(scheme), entries
 
 
-def _write(entries: dict[str, str]) -> None:
+def _write(entries: dict[str, str], scheme: str | None = None) -> None:
     path = store_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps({"version": 1, "scheme": SCHEME, "entries": entries}, indent=1), encoding="utf-8")
+    sc = scheme or _active_scheme() or SCHEME
+    tmp.write_text(json.dumps({"version": 1, "scheme": sc, "entries": entries}, indent=1), encoding="utf-8")
     os.replace(tmp, path)
 
 
 def refs() -> set[str]:
     """References with a stored value (no decryption)."""
-    return set(_read())
+    _, entries = _read()
+    return set(entries)
 
 
 def get(ref: str) -> str | None:
     """Decrypted value of `ref` ("<integration id>.<field key>"), None if absent or undecryptable."""
-    enc = _read().get(ref)
-    if enc is None or not available():
+    scheme, entries = _read()
+    enc = entries.get(ref)
+    if enc is None:
         return None
     try:
-        return _dpapi(base64.b64decode(enc), protect=False).decode("utf-8") or None
+        raw = base64.b64decode(enc)
+        if scheme == SCHEME:
+            if sys.platform != "win32":
+                return None
+            return _dpapi(raw, protect=False).decode("utf-8") or None
+        if scheme == FERNET_SCHEME:
+            return _fernet_crypt(raw, protect=False).decode("utf-8") or None
     except (SecretsUnavailable, ValueError, UnicodeDecodeError):
-        log.warning("secrets: cannot decrypt %s (saved by another Windows user?); ignored", ref)
+        log.warning("secrets: cannot decrypt %s; ignored", ref)
         return None
+    return None
 
 
 def update(changes: dict[str, str | None]) -> None:
     """Set (str) or delete (None) references atomically. Raises SecretsUnavailable if a value must be stored on a
-    platform without DPAPI (deleting always works)."""
+    platform without DPAPI or ATTACKLENS_SECRETS_KEY (deleting always works)."""
     for ref in changes:
         if not REF_RE.match(ref):
             raise ValueError("bad secret reference")
     with _LOCK:
-        entries = _read()
+        _, entries = _read()
+        scheme = _active_scheme()
         for ref, value in changes.items():
             if value is None:
                 entries.pop(ref, None)
-            else:
+            elif scheme == SCHEME:
                 entries[ref] = base64.b64encode(_dpapi(value.encode("utf-8"), protect=True)).decode("ascii")
+            elif scheme == FERNET_SCHEME:
+                entries[ref] = base64.b64encode(_fernet_crypt(value.encode("utf-8"), protect=True)).decode("ascii")
+            else:
+                raise SecretsUnavailable(f"secret storage needs Windows DPAPI or {KEY_ENV} (Fernet key)")
         if entries or store_path().exists():
-            _write(entries)
+            _write(entries, scheme=scheme)
 
 
 def delete_prefix(integration_id: str) -> int:
     """Remove every reference of one integration; returns how many were removed."""
     with _LOCK:
-        entries = _read()
+        scheme, entries = _read()
         gone = [r for r in entries if r.split(".", 1)[0] == integration_id]
         for r in gone:
             entries.pop(r)
         if gone:
-            _write(entries)
+            _write(entries, scheme=scheme)
     return len(gone)

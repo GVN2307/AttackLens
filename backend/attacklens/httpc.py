@@ -9,10 +9,13 @@ credentials. `ca_file` adds a private CA bundle next to `verify_tls`.
 from __future__ import annotations
 
 import base64
+import http.client
+import ipaddress
 import json
 import logging
 import random
 import re
+import socket
 import ssl
 import time
 import urllib.error
@@ -28,7 +31,150 @@ USER_AGENT = "AttackLens/0.1"
 RETRY_STATUS = frozenset({429, 502, 503, 504})
 MAX_RETRY_AFTER_S = 60.0
 BODY_EXCERPT = 300
+MAX_JSON_BYTES = 32 * 1024 * 1024
+_BLOCKED_HOSTS = frozenset({"metadata.google.internal", "metadata.goog"})
 _sleep = time.sleep  # tests monkeypatch this (no real waiting)
+
+
+def is_blocked_url(url: str) -> str | None:
+    """Return a reason if url targets cloud metadata / link-local ranges, else None."""
+    try:
+        p = urllib.parse.urlsplit(str(url))
+        host = (p.hostname or "").strip().lower().strip("[]")
+    except ValueError:
+        return "invalid URL"
+    if not host:
+        return "missing host"
+    if host in _BLOCKED_HOSTS:
+        return f"blocked metadata host: {host}"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return None
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None:
+        ip = mapped
+    if ip.is_link_local or ip.is_unspecified:
+        return f"blocked link-local/unspecified address: {ip}"
+    if str(ip) == "fd00:ec2::254":
+        return "blocked metadata address"
+    return None
+
+
+def _is_blocked_ip(ip_str: str) -> str | None:
+    try:
+        ip = ipaddress.ip_address(ip_str.strip().strip("[]"))
+    except ValueError:
+        return f"invalid resolved address: {ip_str}"
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None:
+        ip = mapped
+    if ip.is_link_local or ip.is_unspecified:
+        return f"blocked link-local/unspecified address: {ip}"
+    if str(ip) == "fd00:ec2::254":
+        return "blocked metadata address"
+    return None
+
+
+def resolve_and_check(url: str) -> tuple[str | None, str | None]:
+    """Resolve url hostname and reject if ANY resolved IP is blocked.
+
+    Returns (pinned_ip, error_reason). For literal IPs, pinned_ip is the IP itself.
+    """
+    reason = is_blocked_url(url)
+    if reason:
+        return None, reason
+    p = urllib.parse.urlsplit(str(url))
+    host = (p.hostname or "").strip().lower().strip("[]")
+    port = p.port or (443 if p.scheme.lower() == "https" else 80)
+    try:
+        ipaddress.ip_address(host)
+        return host, None
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        return None, f"DNS lookup failed for {host}: {exc}"
+    if not infos:
+        return None, f"DNS returned no addresses for {host}"
+    pinned: str | None = None
+    for info in infos:
+        addr = str(info[4][0])
+        bad = _is_blocked_ip(addr)
+        if bad:
+            return None, bad
+        if pinned is None:
+            pinned = addr
+    return pinned, None
+
+
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """Connect directly to a validated pinned IP (prevents DNS-rebinding TOCTOU)."""
+
+    def __init__(self, host: str, port: int | None = None, pinned_ip: str = "", **kw: Any) -> None:
+        super().__init__(host, port, **kw)
+        self._pinned_ip = pinned_ip
+
+    def connect(self) -> None:
+        target = self._pinned_ip or self.host
+        self.sock = socket.create_connection((target, self.port), self.timeout, self.source_address)
+        if self._tunnel_host:
+            self._tunnel()
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Connect to a validated pinned IP while verifying TLS cert/SNI against the original hostname."""
+
+    def __init__(self, host: str, port: int | None = None, pinned_ip: str = "", **kw: Any) -> None:
+        super().__init__(host, port, **kw)
+        self._pinned_ip = pinned_ip
+
+    def connect(self) -> None:
+        target = self._pinned_ip or self.host
+        sock = socket.create_connection((target, self.port), self.timeout, self.source_address)
+        if self._tunnel_host:
+            self.sock = sock
+            self._tunnel()
+        server_hostname = self._tunnel_host if self._tunnel_host else self.host
+        self.sock = self._context.wrap_socket(sock, server_hostname=server_hostname)
+
+
+class _PinnedHTTPHandler(urllib.request.HTTPHandler):
+    def __init__(self, pinned_ip: str) -> None:
+        super().__init__()
+        self._pinned_ip = pinned_ip
+
+    def http_open(self, req: urllib.request.Request) -> Any:
+        ip = self._pinned_ip
+        return self.do_open(lambda h, **kw: _PinnedHTTPConnection(h, pinned_ip=ip, **kw), req)
+
+
+class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    def __init__(self, pinned_ip: str, context: ssl.SSLContext | None = None) -> None:
+        super().__init__(context=context)
+        self._pinned_ip = pinned_ip
+
+    def https_open(self, req: urllib.request.Request) -> Any:
+        ip = self._pinned_ip
+        return self.do_open(lambda h, **kw: _PinnedHTTPSConnection(h, pinned_ip=ip, **kw), req,
+                            context=self._context)
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Block redirects to metadata/link-local hosts and drop Authorization on cross-origin redirects."""
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        _, reason = resolve_and_check(newurl)
+        if reason:
+            raise urllib.error.URLError(reason)
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req is not None:
+            old_p = urllib.parse.urlsplit(req.full_url)
+            new_p = urllib.parse.urlsplit(newurl)
+            if (old_p.scheme, old_p.hostname, old_p.port) != (new_p.scheme, new_p.hostname, new_p.port):
+                new_req.remove_header("Authorization")
+        return new_req
 
 _SCHEME_RX = re.compile(r"(?i)\b(bearer|basic|apikey|splunk)\s+[A-Za-z0-9._~+/=:-]{6,}")
 _KV_RX = re.compile(r"(?i)(\"?(?:access_token|refresh_token|id_token|client_secret|password|secret|token|api_key|"
@@ -117,10 +263,18 @@ def open_url(method: str, url: str, body: bytes | None = None, headers: dict[str
              timeout: float = 30.0, verify_tls: bool = True, ca_file: str | None = None) -> Iterator[Any]:
     """Context manager yielding the open response (2xx only; anything else raises HttpError)."""
     url, basic = _split_userinfo(url)
+    pinned_ip, blocked = resolve_and_check(url)
+    if blocked:
+        raise HttpError(f"{method} {_safe(url)} refused: {blocked}")
     h = {"User-Agent": USER_AGENT, **basic, **(headers or {})}
     req = urllib.request.Request(url, data=body, headers=h, method=method)
     try:
-        resp = urllib.request.urlopen(req, timeout=timeout, context=_ctx(url, verify_tls, ca_file))  # noqa: S310
+        opener = urllib.request.build_opener(
+            _SafeRedirectHandler(),
+            _PinnedHTTPHandler(pinned_ip or ""),
+            _PinnedHTTPSHandler(pinned_ip or "", context=_ctx(url, verify_tls, ca_file)),
+        )
+        resp = opener.open(req, timeout=timeout)  # noqa: S310
     except urllib.error.HTTPError as exc:
         text = ""
         try:
@@ -170,18 +324,22 @@ def _split_userinfo(url: str) -> tuple[str, dict[str, str]]:
 
 def request_json(method: str, url: str, payload: Any = None, headers: dict[str, str] | None = None,
                  timeout: float = 30.0, verify_tls: bool = True, raw_body: bytes | None = None,
-                 content_type: str = "application/json", ca_file: str | None = None, retries: int = 0) -> Any:
+                 content_type: str = "application/json", ca_file: str | None = None, retries: int = 0,
+                 max_bytes: int = MAX_JSON_BYTES) -> Any:
     """Send JSON (or raw_body) and parse a JSON response ({} for an empty body). retries: see with_retries."""
     if retries:
         return with_retries(lambda: request_json(method, url, payload, headers, timeout, verify_tls, raw_body,
-                                                 content_type, ca_file), retries, what=f"{method} {_safe(url)}")
+                                                 content_type, ca_file, max_bytes=max_bytes),
+                            retries, what=f"{method} {_safe(url)}")
     body = raw_body if raw_body is not None else (None if payload is None else
                                                     json.dumps(payload, separators=(",", ":")).encode("utf-8"))
     h = {"Accept": "application/json", **(headers or {})}
     if body is not None:
         h.setdefault("Content-Type", content_type)
     with open_url(method, url, body, h, timeout, verify_tls, ca_file) as resp:
-        data = resp.read()
+        data = resp.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise HttpError(f"{method} {_safe(url)}: response exceeded {max_bytes} bytes")
     if not data.strip():
         return {}
     try:

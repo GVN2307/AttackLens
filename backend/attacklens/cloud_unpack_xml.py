@@ -130,7 +130,21 @@ def event_from_string(s: str, ucfg: dict[str, Any] | None, acct: Acct) -> dict[s
         acct.failed["xml_doctype_rejected"] += 1
         return None
     try:
-        root = ET.fromstring(s)
+        parser = ET.XMLParser()
+
+        def _forbid(*_args: Any, **_kwargs: Any) -> Any:
+            raise _DoctypeError("DTD/entity forbidden")
+
+        expat = getattr(parser, "parser", None)
+        if expat is not None:
+            expat.StartDoctypeDeclHandler = _forbid
+            expat.EntityDeclHandler = _forbid
+            expat.ExternalEntityRefHandler = _forbid
+        parser.feed(s)
+        root = parser.close()
+    except _DoctypeError:
+        acct.failed["xml_doctype_rejected"] += 1
+        return None
     except ET.ParseError:
         acct.failed["malformed_xml_event"] += 1
         return None
@@ -138,6 +152,10 @@ def event_from_string(s: str, ucfg: dict[str, Any] | None, acct: Acct) -> dict[s
         acct.failed["xml_not_an_event"] += 1
         return None
     return convert(root, xcfg)
+
+
+class _DoctypeError(Exception):
+    pass
 
 
 def _interstitial(s: str, acct: Acct) -> bool:

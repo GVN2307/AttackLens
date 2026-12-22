@@ -14,6 +14,16 @@ services:
       DEMO_SET: docker_demo
       ATTACKLENS_OUT: /app/data/out/docker_demo
       DEMO_SIZE: 200M
+      HOME: /tmp
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${ATTACKLENS_MEM_LIMIT:-6g}
+    cpus: ${ATTACKLENS_CPUS:-4}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
       interval: 15s

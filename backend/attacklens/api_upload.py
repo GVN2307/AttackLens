@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import shutil
+import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -57,19 +58,21 @@ class UploadConfig:
     chunk_bytes: int = 2**20
     check_every: int = 256 * 2**20
     local_roots: list[Path] | None = None
+    max_concurrent: int = 2
 
     @classmethod
     def from_pipeline(cls, pipe: dict[str, Any], repo_root: Path = REPO_ROOT) -> UploadConfig:
         u = pipe.get("upload") or {}
         rel = lambda p: (Path(p) if Path(p).is_absolute() else repo_root / p).resolve()  # noqa: E731
         roots = u.get("local_roots")
-        default_roots = [rel("data"), rel(".")]
+        default_roots = [rel("data/raw")]
         return cls(root=rel(u.get("root", "data/raw/uploads")),
                    allowed=tuple(str(e).lower() for e in (u.get("allowed_extensions") or DEFAULT_EXT)),
                    max_bytes=int(u.get("max_bytes", 64 * 2**30)), min_free_bytes=int(u.get("min_free_bytes", 2 * 2**30)),
                    chunk_bytes=int(u.get("chunk_bytes", 2**20)),
                    check_every=int(u.get("disk_check_every_bytes", 256 * 2**20)),
-                   local_roots=[rel(r) for r in roots] if roots else default_roots)
+                   local_roots=[rel(r) for r in roots] if roots else default_roots,
+                   max_concurrent=max(1, int(u.get("max_concurrent", 2))))
 
 
 def sanitize_name(raw: str | None, allowed: tuple[str, ...]) -> str:
@@ -159,6 +162,8 @@ class UploadManager:
         # announce() hook: called with a finished upload's info (must not block: it runs on the event loop); its
         # return value becomes the response's "integrity" key (api_integrity: auto-started quick scan).
         self.on_complete: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None
+        self._active = 0
+        self._active_lock = threading.Lock()
 
     def upload_dir(self, uid: str) -> Path | None:
         """<root>/<uid> of a completed upload, or None (uid must match the upload id pattern: never a raw path)."""
@@ -217,6 +222,18 @@ class UploadManager:
     # ---- POST /api/uploads -----------------------------------------------------------------------------------
     async def receive(self, content_type: str | None, content_length: int | None,
                       stream: AsyncIterator[bytes]) -> dict[str, Any]:
+        with self._active_lock:
+            if self._active >= self.cfg.max_concurrent:
+                raise UploadError(429, f"too many concurrent uploads (limit {self.cfg.max_concurrent})")
+            self._active += 1
+        try:
+            return await self._receive_inner(content_type, content_length, stream)
+        finally:
+            with self._active_lock:
+                self._active -= 1
+
+    async def _receive_inner(self, content_type: str | None, content_length: int | None,
+                             stream: AsyncIterator[bytes]) -> dict[str, Any]:
         ctype, params = parse_options_header(content_type or "")
         boundary = params.get(b"boundary")
         if ctype != b"multipart/form-data" or not boundary:
@@ -288,9 +305,14 @@ class UploadManager:
             raise UploadError(404, "file not found") from None
         if not src.is_file():
             raise UploadError(400, "path must be an existing regular file")
-        allowed_roots = self.cfg.local_roots if self.cfg.local_roots is not None else [self.repo_root.resolve()]
+        allowed_roots = (self.cfg.local_roots if self.cfg.local_roots is not None
+                         else [(self.repo_root / "data" / "raw").resolve()])
         if not any(src.is_relative_to(r) for r in allowed_roots):
             raise UploadError(403, "path is outside upload.local_roots")
+        denied_roots = ((self.repo_root / "data" / "secrets").resolve(),
+                        (self.repo_root / "data" / "integrations").resolve())
+        if any(src.is_relative_to(d) for d in denied_roots):
+            raise UploadError(403, "path is in a protected directory")
         name = sanitize_name(src.name, self.cfg.allowed)
         size = src.stat().st_size
         if size > self.cfg.max_bytes:

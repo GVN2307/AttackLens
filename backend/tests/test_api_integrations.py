@@ -87,7 +87,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     svc = ai.IntegrationsService(cfg_dir(tmp_path), spawn=spawn)
     app = FastAPI()
     app.include_router(ai.create_router(svc))
-    with TestClient(app) as c:
+    with TestClient(app, client=("127.0.0.1", 50000)) as c:
         yield {"c": c, "svc": svc, "spawned": spawned, "tmp": tmp_path, "app": app}
     svc.stop_all()
 
@@ -361,7 +361,7 @@ def test_router_wired_into_app(env, tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("ATTACKLENS_OUT", str(tmp_path / "out"))
     (tmp_path / "out").mkdir()
     from attacklens import api
-    with TestClient(api.create_app()) as c:
+    with TestClient(api.create_app(), client=("127.0.0.1", 50000)) as c:
         assert c.get("/api/integrations/catalog").status_code == 200
         assert c.get("/api/integrations/elastic").json()["id"] == "elastic"
         assert c.get("/api/integrations/status").status_code == 200        # existing route still first

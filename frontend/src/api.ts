@@ -63,6 +63,34 @@ export interface LiveStatus {
   [key: string]: unknown
 }
 
+/** GET /api/server/info — safe local IP & sharing posture (never returns token value). */
+export interface ServerInfo {
+  local_ip: string
+  port: number
+  share_url: string
+  listening_host: string
+  network_enabled: boolean
+  auth_enabled: boolean
+  platform: string
+}
+
+export async function getServerInfo(): Promise<ServerInfo> {
+  if (USE_MOCK) {
+    return {
+      local_ip: '192.168.1.25',
+      port: 8087,
+      share_url: 'http://192.168.1.25:8087',
+      listening_host: '127.0.0.1',
+      network_enabled: false,
+      auth_enabled: false,
+      platform: 'win32',
+    }
+  }
+  const r = await fetch('/api/server/info')
+  if (!r.ok) throw new ApiError(errorDetail(r.status, r.statusText, await r.text()), r.status)
+  return (await r.json()) as ServerInfo
+}
+
 export class ApiError extends Error {
   readonly status: number
   /** Parsed JSON error body when there was one (e.g. 422 {error, field}). Never rendered as HTML. */

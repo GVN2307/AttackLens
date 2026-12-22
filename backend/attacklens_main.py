@@ -39,13 +39,28 @@ logging.basicConfig(
 log = logging.getLogger("AttackLens")
 
 
+def _is_loopback_host(host: str) -> bool:
+    import ipaddress
+
+    h = host.strip().lower().strip("[]")
+    if h == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(h).is_loopback
+    except ValueError:
+        return False
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     """Launch the Web Dashboard API server and optionally live monitoring."""
     import uvicorn
     from attacklens.api import create_app
 
     host = args.host or "127.0.0.1"
-    port = int(args.port or 8000)
+    port = int(args.port or 8087)
+    if not _is_loopback_host(host) and not getattr(args, "allow_remote", False):
+        log.error("Refusing to bind unauthenticated API to non-loopback host %r; pass --allow-remote to override.", host)
+        return 2
 
     log.info("Starting AttackLens Dashboard Server at http://%s:%d", host, port)
     log.info("Repository / App Root: %s", REPO_ROOT)
@@ -99,6 +114,8 @@ def cmd_splunk(args: argparse.Namespace) -> int:
     from attacklens import integrations as ig
 
     base_url = args.url or os.environ.get("SPLUNK_BASE_URL", "https://localhost:8089")
+    if args.token:
+        log.warning("Passing --token on the CLI exposes credentials in process lists; prefer SPLUNK_TOKEN env var.")
     token = args.token or os.environ.get("SPLUNK_TOKEN", "")
     out_dir = Path(args.out or (REPO_ROOT / "data" / "raw" / "splunk_stream")).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -181,6 +198,8 @@ def main() -> int:
     p_serve = sub.add_parser("serve", help="Launch Web Dashboard + API Server")
     p_serve.add_argument("--host", default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
     p_serve.add_argument("--port", type=int, default=8087, help="Port (default: 8087)")
+    p_serve.add_argument("--allow-remote", action="store_true",
+                         help="Allow binding to a non-loopback host (API has no built-in auth)")
     p_serve.add_argument("--live", action="store_true", help="Also start live folder tailing worker")
     p_serve.add_argument("--watch", help="Directory to watch for live logs")
     p_serve.add_argument("--out", help="Output directory for live run results")
@@ -216,9 +235,9 @@ def main() -> int:
     if len(sys.argv) <= 1:
         # Default behavior when launched as an application: start dashboard server with live monitoring
         print("AttackLens Standalone Service starting in default Server mode...")
-        print("Access dashboard at http://127.0.0.1:8000")
+        print("Access dashboard at http://127.0.0.1:8087")
         print("Use 'AttackLens.exe --help' to see all CLI subcommands.")
-        args = parser.parse_args(["serve", "--host", "127.0.0.1", "--port", "8000"])
+        args = parser.parse_args(["serve", "--host", "127.0.0.1", "--port", "8087"])
         return cmd_serve(args)
 
     args = parser.parse_args()

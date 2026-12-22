@@ -93,7 +93,7 @@ def receive(mgr: UploadManager, chunks, length: int | None = None) -> dict:
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     free = {"bytes": 10**15}
     cfg = UploadConfig(root=tmp_path / "data" / "raw" / "uploads", max_bytes=64 * 2**20, min_free_bytes=2**20,
-                       chunk_bytes=2**20, check_every=256 * 1024)
+                       chunk_bytes=2**20, check_every=256 * 1024, local_roots=[tmp_path.resolve()])
     mgr = UploadManager(cfg, repo_root=tmp_path, disk_free=lambda p: free["bytes"])
     (tmp_path / "bin").mkdir()
     stub = tmp_path / "bin" / "stub_run.py"

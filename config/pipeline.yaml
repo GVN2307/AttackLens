@@ -99,7 +99,7 @@ upload:
   min_free_bytes: 2147483648      # keep >= 2 GiB free on the target disk (checked before and during writes)
   chunk_bytes: 1048576            # write / copy buffer (1 MiB)
   disk_check_every_bytes: 268435456   # re-check free disk every 256 MiB written
-  local_roots: null               # POST /api/uploads/local: null = any local path, else list of allowed dirs
+  local_roots: null               # POST /api/uploads/local: null = data/raw/ only, else list of allowed dirs
 
 # API browser guards (api_guard.py). Always allowed: hosts localhost, 127.0.0.1, [::1] (+ testserver for
 # Starlette's TestClient); origins http://localhost:5173, http://127.0.0.1:5173 and the API's own origin.
