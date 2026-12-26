@@ -2,10 +2,10 @@
 
 ## Current Position
 
-- **Milestone**: Security Hardening & GSD Baseline
-- **Active Phase**: All 3 phases complete — re-audit complete
-- **Status**: All 8 findings (`F-01`–`F-08`) remediated + bonus `db.py` decimal `memory_limit` bug fixed (`1.5GB`)
-- **Last Audit**: 2026-12-22 (second pass: verified all fixes + scanned `sigma_compile.py`, `ingest_sql.py`, `connectors/*.py`, `sinks/*.py` — zero high-risk sinks)
+- **Milestone**: Next Iteration — Competitive Gaps & Trust Hardening (Phases 7–9)
+- **Active Phase**: Phase 7 (Planned) — Phases 1–6 complete
+- **Status**: All 8 security audit findings (`F-01`–`F-08`) + Phases 4–6 complete. Client Critic Round 1 (`2026-12-26`) logged 12 objections (`U-01`–`U-12`) into `.planning/iterations/next-iteration-feedback.md`
+- **Last Audit**: 2026-12-22 (security re-audit complete); 2026-12-26 (Client Critic Round 1 recorded)
 
 ## Summary of Findings
 
@@ -26,8 +26,11 @@
 | P5-02 | Upgrade | `httpc.py`: `resolve_and_check()` DNS check + `_PinnedHTTPHandler`/`_PinnedHTTPSHandler` IP pinning | Fixed & Verified |
 | P5-03 | Upgrade | `secrets_store.py`: opt-in `fernet-env` backend via `ATTACKLENS_SECRETS_KEY` (DPAPI unchanged on Windows) | Implemented (skipped in venv w/o `cryptography`) |
 | P5-04 | Upgrade | `api_upload.py` / `api_guard.py` / `api.py`: `max_concurrent` (2) upload cap + `RateLimitMiddleware` (60/min) | Fixed & Verified |
-| P6-01 | Site | `site/index.html` + `site/preview.png` + `.github/workflows/pages.yml` + `README.md` link | Complete & Pushed |
+| P7-01 | Trust | Unified repo URL (`GVN2307`), SmartScreen/SHA-256 notes, `dist/SHA256SUMS.txt` (`U-09`) | Complete & Verified |
+| P7-02 | Copy | Aligned `README.md` & `site/index.html` positioning (`U-04`, `U-10`, `U-12`), renamed Windows MSI Package | Complete & Verified |
+| P7-03 | Catalog | Added `verification_status: "beta_mock_tested"` to `GET /api/integrations/catalog` (`U-07`) | Complete & Verified |
+| P7-04 | Docker | Switched `docker-compose.yml` to named volume `attacklens_data:/app/data` (`U-03`) | Complete & Verified |
 
 ## Next Action
 
-All planned hardening requirements are complete and verified.
+Execute Phase 7 Wave 1 quick wins from `.planning/iterations/next-iteration-feedback.md` (`U-09`, `U-12`, `U-04`, `U-10`, `U-07`, `U-03`), followed by Phase 8 (`U-08`, `U-02`, `U-01`) and Phase 9 (`U-11`, `U-06`, `U-05`).

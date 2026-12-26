@@ -9,7 +9,9 @@ services:
       # localhost only: POST /api/runs launches jobs and has no auth. Host port: ATTACKLENS_PORT=8001
       - "127.0.0.1:${ATTACKLENS_PORT:-8000}:8000"
     volumes:
-      - ./data:/app/data
+      # Named volume avoids slow Windows bind-mount I/O (~11 min -> ~1 min on first start).
+      # To inspect files on the host instead, swap to: ./data:/app/data
+      - attacklens_data:/app/data
     environment:
       DEMO_SET: docker_demo
       ATTACKLENS_OUT: /app/data/out/docker_demo
@@ -32,3 +34,6 @@ services:
       # first start builds the demo set before the API is up (~3-11 min depending on CPU); later starts take seconds
       start_period: 1200s
     restart: unless-stopped
+
+volumes:
+  attacklens_data:

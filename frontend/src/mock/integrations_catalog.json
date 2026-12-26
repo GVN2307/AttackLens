@@ -3,6 +3,7 @@
     "id": "elastic",
     "kind": "siem",
     "name": "Elastic / OpenSearch",
+    "verification_status": "beta_mock_tested",
     "modes": ["events", "alerts"],
     "fields": [
       {"label": "Elasticsearch URL", "required": false, "key": "base_url", "type": "url", "placeholder": "https://es.example:9200", "help": "Or Elastic Cloud ID below."},
@@ -25,6 +26,7 @@
     "id": "splunk",
     "kind": "siem",
     "name": "Splunk",
+    "verification_status": "beta_mock_tested",
     "modes": ["events", "alerts"],
     "fields": [
       {"label": "Splunk management URL", "required": true, "key": "base_url", "type": "url", "placeholder": "https://splunk.example:8089"},
@@ -44,6 +46,7 @@
     "id": "sentinel",
     "kind": "siem",
     "name": "Microsoft Sentinel",
+    "verification_status": "beta_mock_tested",
     "modes": ["events", "alerts"],
     "fields": [
       {"label": "Workspace ID", "required": true, "key": "workspace_id", "type": "text", "placeholder": "00000000-0000-0000-0000-000000000000", "help": "Env var SENTINEL_WORKSPACE_ID wins if set."},
@@ -65,6 +68,7 @@
     "id": "syslog",
     "kind": "siem",
     "name": "Syslog / CEF listener (QRadar, ArcSight, ...)",
+    "verification_status": "beta_mock_tested",
     "modes": ["events", "alerts"],
     "fields": [
       {"label": "Listen address", "required": false, "key": "bind", "type": "select", "options": ["127.0.0.1", "0.0.0.0"], "default": "127.0.0.1", "help": "0.0.0.0 only on a trusted network segment."},
@@ -78,6 +82,7 @@
     "id": "aws_cloudtrail",
     "kind": "cloud",
     "name": "AWS CloudTrail",
+    "verification_status": "beta_mock_tested",
     "modes": ["events"],
     "fields": [
       {"label": "Region", "required": true, "key": "region", "type": "text", "default": "us-east-1", "placeholder": "us-east-1", "help": "CloudTrail LookupEvents is regional; the endpoint is derived from the region."},
@@ -103,6 +108,7 @@
     "id": "azure_monitor",
     "kind": "cloud",
     "name": "Azure (Activity Log + Entra ID sign-in / audit)",
+    "verification_status": "beta_mock_tested",
     "modes": ["events", "alerts"],
     "fields": [
       {"label": "Tenant ID", "required": true, "key": "tenant_id", "type": "text", "placeholder": "00000000-0000-0000-0000-000000000000"},
@@ -125,6 +131,7 @@
     "id": "gcp_logging",
     "kind": "cloud",
     "name": "Google Cloud Audit Logs (Cloud Logging)",
+    "verification_status": "beta_mock_tested",
     "modes": ["events"],
     "fields": [
       {"label": "Project ID(s)", "required": true, "key": "project_ids", "type": "text", "placeholder": "my-project-1, my-project-2"},
@@ -144,6 +151,7 @@
     "id": "okta",
     "kind": "identity",
     "name": "Okta System Log",
+    "verification_status": "beta_mock_tested",
     "modes": ["events"],
     "fields": [
       {"label": "Okta org URL", "required": true, "key": "base_url", "type": "url", "placeholder": "https://your-org.okta.com"},
@@ -163,6 +171,7 @@
     "id": "m365_ual",
     "kind": "identity",
     "name": "Microsoft 365 audit log (Management Activity API)",
+    "verification_status": "beta_mock_tested",
     "modes": ["events"],
     "fields": [
       {"label": "Tenant ID", "required": true, "key": "tenant_id", "type": "text", "placeholder": "00000000-0000-0000-0000-000000000000"},
@@ -184,6 +193,7 @@
     "id": "gws_reports",
     "kind": "identity",
     "name": "Google Workspace audit (Reports API)",
+    "verification_status": "beta_mock_tested",
     "modes": ["events"],
     "fields": [
       {"label": "Service-account JSON key", "required": true, "key": "service_account_json", "type": "secret", "env_key": "service_account_json_env", "help": "Paste the whole JSON key file content."},
@@ -204,6 +214,7 @@
     "id": "splunk_hec",
     "kind": "sink",
     "name": "Splunk HTTP Event Collector",
+    "verification_status": "beta_mock_tested",
     "fields": [
       {"label": "HEC URL", "required": true, "key": "base_url", "type": "url", "placeholder": "https://splunk.example:8088"},
       {"label": "HEC token", "required": true, "key": "token", "type": "secret", "env_key": "token_env"},
@@ -219,6 +230,7 @@
     "id": "elastic_bulk",
     "kind": "sink",
     "name": "Elasticsearch index / data stream (bulk)",
+    "verification_status": "beta_mock_tested",
     "fields": [
       {"label": "Elasticsearch URL", "required": true, "key": "base_url", "type": "url", "placeholder": "https://es.example:9200"},
       {"label": "Index or data stream", "required": true, "key": "index", "type": "text", "default": "attacklens-incidents"},
@@ -236,6 +248,7 @@
     "id": "webhook",
     "kind": "sink",
     "name": "Webhook (SOAR, Logic App, Slack, Teams)",
+    "verification_status": "beta_mock_tested",
     "fields": [
       {"label": "Webhook URL", "required": true, "key": "url", "type": "url", "placeholder": "https://soar.example/hooks/attacklens"},
       {"label": "Bearer token (optional)", "required": false, "key": "token", "type": "secret", "env_key": "token_env"},
@@ -250,6 +263,7 @@
     "id": "syslog_cef",
     "kind": "sink",
     "name": "Syslog CEF",
+    "verification_status": "beta_mock_tested",
     "fields": [
       {"label": "Host", "required": true, "key": "host", "type": "text", "placeholder": "siem.example"},
       {"label": "Port", "required": true, "key": "port", "type": "number", "default": 5515, "min": 1, "max": 65535},

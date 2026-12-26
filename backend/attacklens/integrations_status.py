@@ -192,7 +192,12 @@ def catalog() -> list[dict[str, Any]]:
             kind = entry.get("kind")
             if kind not in (("siem", "cloud", "identity") if is_conn else ("sink",)):
                 kind = ("cloud" if iid not in STATIC_CATALOG else "siem") if is_conn else "sink"
-            e: dict[str, Any] = {"id": iid, "kind": kind, "name": str(entry.get("name") or iid)}
+            e: dict[str, Any] = {
+                "id": iid,
+                "kind": kind,
+                "name": str(entry.get("name") or iid),
+                "verification_status": str(entry.get("verification_status") or "beta_mock_tested"),
+            }
             if is_conn:
                 e["modes"] = [m for m in entry.get("modes") or _MODES if m in _MODES] or list(_MODES)
             e["fields"] = _clean_fields(iid, entry.get("fields"))

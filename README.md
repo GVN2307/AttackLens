@@ -6,6 +6,10 @@ AttackLens reads a large security-log data set (15–50 GB) as a stream, finds t
 with a **MITRE ATT&CK** technique and tactic, links the steps into **one attack path**, and shows it as a timeline and
 a graph, together with **what the attacker can reach next**. It runs fully offline on one laptop.
 
+> **Where AttackLens fits:** It is a **single-analyst, offline incident-triage & attack-path reconstructor** (and
+> optional SIEM companion) — *not* a replacement for continuous monitoring or full-featured open-source SIEMs like
+> **Wazuh**, **Graylog Open** (also free with no ingest caps), **Velociraptor**, or **Security Onion**.
+
 ![AttackLens home screen: scorecard, incident list and the attack path of the riskiest incident](slides/shots/g10_home.png)
 
 <sub>Screenshot of the `g10` run: 10.7 GB of synthetic logs with 5 planted attacks (numbers in section 6).</sub>
@@ -48,7 +52,7 @@ a graph, together with **what the attacker can reach next**. It runs fully offli
 ### Step 1 — Get the code
 
 ```bash
-git clone https://github.com/kandiharish/AttackLens.git
+git clone https://github.com/GVN2307/AttackLens.git
 cd AttackLens
 ```
 
@@ -125,7 +129,7 @@ should return `"status":"ok"` and `"incidents":5`.
 | Build fails on `npm ci` or `pip install` | The build needs internet. Check the connection or proxy, then run `docker compose up -d --build` again |
 | Page loads but shows no incidents | The first analysis is still running. Wait for `Uvicorn running`, then reload the page |
 
-Security note: the port is published on `127.0.0.1` only, because the upload and run endpoints have no login.
+Security note: the port is published on `127.0.0.1` only by default. If you intentionally share on a local LAN, set `ATTACKLENS_API_TOKEN` first (see section 14 and the in-app **Server** tab).
 Keep it that way (section 14).
 
 ---
@@ -859,10 +863,18 @@ Where we deliberately differ from the literal spec. Each one is switchable in co
 
 ## 14. Security, LLM safety and data handling
 
-**Network exposure.** The API binds to 127.0.0.1, and `docker-compose.yml` publishes the port as `127.0.0.1` only.
-`POST /api/uploads/local` can make the API read any file the API process can read, and `POST /api/runs` starts jobs.
-Neither has authentication. Do not run `uvicorn --host 0.0.0.0` or publish the port on a shared network; if you must,
-set `upload.local_roots` first.
+**Network exposure & auth.** The API binds to `127.0.0.1`, and `docker-compose.yml` publishes the port as `127.0.0.1`
+only. `POST /api/uploads/local` defaults to `data/raw/` only (and always denies `data/secrets/` and
+`data/integrations/`). For intentional LAN sharing, set `ATTACKLENS_API_TOKEN` (constant-time Bearer auth for mutating
+routes and `/api/integrations/*`) and pass `--allow-remote` explicitly. `SecurityHeadersMiddleware` (strict CSP,
+`nosniff`, `DENY`), `RateLimitMiddleware` (60 mutating req/min/IP), upload concurrency cap (2), and DNS-rebinding IP
+pinning (`httpc.py`) are enabled by default.
+
+**Secrets on Linux / Docker.** Windows stores UI connector secrets via DPAPI (`dpapi-user`). On Linux/Docker, either
+pass environment variables or set `ATTACKLENS_SECRETS_KEY` (Fernet key) to enable encrypted file storage.
+
+**Windows installer trust.** Pre-built `.exe` / `.msi` / `.zip` installers on GitHub Releases are not EV Authenticode
+signed yet (Windows SmartScreen may warn). Verify SHA-256 checksums before running or build from source.
 
 **LLM safety.**
 - The report model sees placeholders (`{{HOST_1}}`, `{{USER_1}}`) and enums (technique, tactic), never raw log text.

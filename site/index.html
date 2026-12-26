@@ -189,7 +189,7 @@
     <section class="hero">
       <h1>Turn raw security logs into clear attack paths.</h1>
       <p class="lead">
-        A fast, local-first kill-chain analysis dashboard for Windows and Docker. Runs on your laptop, shares on your Wi-Fi, no cloud required.
+        An offline, single-analyst kill-chain &amp; attack-path reconstructor for Windows and Docker. Complements tools like Wazuh or Graylog — private on <code>127.0.0.1</code> by default, optional API token for local Wi-Fi sharing.
       </p>
       <div class="cta-row">
         <a class="btn btn-dark btn-lg" href="#downloads">Download for Windows</a>
@@ -199,6 +199,9 @@
       <div class="preview-wrap">
         <img src="./preview.png" alt="AttackLens dashboard showing scorecard, incident list, and attack path timeline" />
       </div>
+      <p style="margin:14px 0 0;font-size:13px;color:var(--muted);">
+        Note: Release binaries are currently unsigned (Windows SmartScreen may show a warning). Compare against release SHA-256 checksums or build directly from source on <a href="https://github.com/GVN2307/AttackLens" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">GitHub</a>.
+      </p>
     </section>
 
     <!-- Downloads -->
@@ -220,9 +223,9 @@
         </article>
 
         <article class="card dl-card">
-          <h3>Enterprise MSI</h3>
+          <h3>Windows MSI Package</h3>
           <code class="dl-file">AttackLens-v0.4.0-x64.msi</code>
-          <p class="dl-desc">Standard Windows Installer package for IT teams and silent or managed fleet deployments.</p>
+          <p class="dl-desc">Standard Windows Installer (<code>.msi</code>) package for silent or scripted workstation installs.</p>
           <a class="btn btn-light" href="https://github.com/GVN2307/AttackLens/releases/latest/download/AttackLens-v0.4.0-x64.msi" download>Download .msi ↓</a>
         </article>
 
@@ -233,6 +236,9 @@
           <a class="btn btn-light" href="https://github.com/GVN2307/AttackLens/releases/latest/download/AttackLens-v0.4.0-win64-portable.zip" download>Download .zip ↓</a>
         </article>
       </div>
+      <p style="margin:14px 0 0;font-size:13px;color:var(--muted);">
+        Note: Release binaries are currently unsigned (Windows SmartScreen may show a warning). Compare against release SHA-256 checksums or build directly from source on <a href="https://github.com/GVN2307/AttackLens" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">GitHub</a>.
+      </p>
     </section>
 
     <!-- Docker Quick Start -->
@@ -275,8 +281,11 @@
           <p>Automatically spots wiped, truncated, or suspiciously altered log files before you trust an incident.</p>
         </article>
         <article class="card feat-card">
-          <h3>SIEM &amp; Cloud Connectors</h3>
-          <p>Connect Elastic, Splunk, Microsoft Sentinel, AWS CloudTrail, Azure Monitor, and Google Cloud Logging.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <h3 style="margin:0;">SIEM &amp; Cloud Connectors</h3>
+            <span class="badge mono" style="font-size:10.5px;padding:2px 8px;">Beta · mock-tested</span>
+          </div>
+          <p>Connector modules for Elastic, Splunk, Sentinel, AWS, Azure, and GCP (currently verified against local mocks).</p>
         </article>
         <article class="card feat-card">
           <h3>Encrypted Secret Vault</h3>
